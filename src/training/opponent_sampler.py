@@ -26,6 +26,7 @@ smaller than ``n``, the sampler returns the full pool unless
 
 import math
 import random
+from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 from src.training.agent_card import AgentCard
@@ -127,9 +128,11 @@ class OpponentSampler:
             c for c in self.registry.all()
             if c.id not in excluded
             and (kind is None or c.kind == kind)
-            # A PPO card without a checkpoint path can't be instantiated;
-            # letting one through aborts the whole training run downstream.
-            and (c.kind != "ppo" or c.path)
+            # A PPO card whose checkpoint is missing (no path, or the file
+            # was deleted after registration — e.g. a cleaned-up smoke run)
+            # can't be instantiated; letting one through aborts the whole
+            # training run downstream.
+            and (c.kind != "ppo" or (c.path and Path(c.path).exists()))
         ]
         return cards
 

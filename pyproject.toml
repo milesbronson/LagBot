@@ -11,15 +11,12 @@ dependencies = [
     "stable-baselines3>=2.3.0",
     "torch>=2.1.0",
     "tensorboard==2.15.1",
-
     # Poker hand evaluation
     "treys==0.1.8",
-
     # Numerics + utilities
     "numpy==1.24.3",
     "pyyaml==6.0.1",
     "typing-extensions==4.8.0",
-
     # Data + plotting (training analytics scripts)
     "pandas==2.0.3",
     "matplotlib==3.7.2",

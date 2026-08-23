@@ -22,8 +22,13 @@ YAML="cloud/lagbot-train.sky.yaml"
 FETCH_DIR="models/${RUN_NAME}"
 
 echo "== [0/5] sanity =="
-command -v sky >/dev/null || { echo "skypilot not installed: uv add 'skypilot[runpod]'"; exit 1; }
-sky check runpod 2>&1 | grep -q "enabled" || { echo "runpod not enabled in sky check"; exit 1; }
+command -v sky >/dev/null || { echo "skypilot not installed: uv tool install 'skypilot[runpod]'"; exit 1; }
+# Output format varies by sky version: old prints "RunPod: enabled",
+# new prints a green "RunPod [compute]" row. Accept either. Capture
+# first — piping straight into `grep -q` under pipefail turns sky's
+# SIGPIPE into a phantom failure.
+SKY_CHECK=$(sky check runpod 2>&1 || true)
+grep -qiE "runpod.*(enabled|\[compute\])" <<< "$SKY_CHECK" || { echo "runpod not enabled in sky check"; echo "$SKY_CHECK" | tail -5; exit 1; }
 [ -f "$CONFIG" ] || { echo "no such config: $CONFIG"; exit 1; }
 
 echo "== [1/5] preflight (local, free) =="
@@ -35,6 +40,14 @@ SMOKE_OUT=$(mktemp)
 uv run --no-sync python train.py --config configs/smoke_config.yaml --name "_preflight_smoke" 2>&1 | tee "$SMOKE_OUT" | tail -5
 grep -q "Avg Reward\|avg_reward" "$SMOKE_OUT" || { echo "PREFLIGHT FAIL: reward gauge never printed"; exit 1; }
 rm -rf models/_preflight_smoke metrics/_preflight_smoke logs/_preflight_smoke
+# The smoke also REGISTERS itself; a card pointing at the files we just
+# deleted poisons the next sampler draw. Remove it too.
+uv run --no-sync python - <<'EOF'
+import json
+r = json.load(open("models/registry.json"))
+if r["agents"].pop("_preflight_smoke", None) is not None:
+    json.dump(r, open("models/registry.json", "w"), indent=2)
+EOF
 echo "preflight OK"
 
 echo "== [2/5] launch (autostop 12h idle, --down) =="

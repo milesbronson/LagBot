@@ -4,21 +4,21 @@
       "name": "TestCallAgent",
       "type": "call",
       "hands_played": 10,
-      "total_profit": -0.20245014245014248,
-      "avg_profit": -0.020245014245014247,
-      "win_count": 2,
-      "loss_count": 6,
-      "win_rate": 0.2
+      "total_profit": -0.5458333333333334,
+      "avg_profit": -0.05458333333333334,
+      "win_count": 0,
+      "loss_count": 9,
+      "win_rate": 0.0
     },
     "2": {
       "name": "TestRandomAgent",
       "type": "random",
       "hands_played": 10,
-      "total_profit": 0.02245014245014246,
-      "avg_profit": 0.002245014245014246,
-      "win_count": 2,
-      "loss_count": 6,
-      "win_rate": 0.2
+      "total_profit": -0.5041666666666667,
+      "avg_profit": -0.050416666666666665,
+      "win_count": 0,
+      "loss_count": 8,
+      "win_rate": 0.0
     }
   },
   "history": {
@@ -27,8 +27,8 @@
     ],
     "opponent_profits": [
       {
-        "1": -0.20245014245014248,
-        "2": 0.02245014245014246
+        "1": -0.5458333333333334,
+        "2": -0.5041666666666667
       }
     ]
   }
