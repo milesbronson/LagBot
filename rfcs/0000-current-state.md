@@ -153,11 +153,12 @@ about 96 of the 161 dims carry no information.
 | Gate | What it does | Blocks? |
 |---|---|---|
 | `BestCheckpointCallback` (`callbacks.py:604-717`) | Every 100k steps, plays the checkpoint against the **parent only**, same seed each time; keeps the max | Yes: the max must clear −100 mbb/100 |
-| `StratifiedEvalGate` | One card per stratum, 2000×2 duplicate hands each; ≥6 strata pass and mean ≥ −50 mbb/100 | Yes: a failing card is unregistered and the run retried |
+| `StratifiedEvalGate` | One card per stratum, 2000 hands per seat; ≥6 strata pass and mean ≥ −50 mbb/100 | Yes: a failing card is unregistered and the run retried |
 | `RegressionEval` | Plays against every registry card, 500×2 hands each (~170k hands) | No (informational) |
 
-`EvalGate` uses duplicate (mirrored-seat) dealing (`eval_gate.py:117-164`),
-so the earlier seat-bias concern is handled.
+`EvalGate` swaps seats between two passes (`eval_gate.py:117-164`), which
+handles the earlier seat-bias concern. The two passes are *meant* to replay
+the same decks, but they don't (see W4).
 
 ### 1.7 Play surfaces and tooling
 
@@ -231,9 +232,16 @@ winning checkpoints and were accepted anyway.
 **W4. Evaluation is underpowered by about 100×. [estimate]**
 Thresholds are −100 / −50 mbb/100, i.e. 0.1 / 0.05 BB/100. A rough per-hand
 SD of ~10 BB at 100bb gives a standard error of ~22 BB/100 over 2000 hands.
-Duplicate dealing helps, but stacks carry over between hands in the gate env
-(`texas_holdem_env.py:146-162`), so the two mirrored passes diverge and the
-variance only partly cancels. Pass/fail near zero is a coin flip.
+
+
+The duplicate dealing that should reduce this **does not work [confirmed]**.
+`treys.Deck()` returns an already randomly shuffled deck, so shuffling it with
+a seeded RNG (`game_state.py:278-283`) still gives random cards: three
+`env.reset(seed=5)` calls deal three different hands. The mirrored passes
+therefore play different decks and no card luck cancels. Stacks also carry
+over between hands in the gate env (`texas_holdem_env.py:146-162`).
+
+Pass/fail near zero is a coin flip.
 
 **W5. The policy we evaluate is not the policy we train. [code]**
 Gates force `deterministic=True`, i.e. argmax (`eval_gate.py:188-192`). In
@@ -334,7 +342,7 @@ features (§1.3) drift and the reward scale vary.
 
 - **Engineering discipline**: the regression test that enforces matching observation shapes, the rules-v2 test suite, the 513 tests, and the CHANGELOG habit.
 - **Pot and side-pot accounting** (`pot_manager.py`), which conserves chips by construction. Worth keeping as a reference when cross-checking a new engine, even if it is replaced.
-- **Duplicate (mirrored-deck) evaluation** — the right idea, to be carried forward with proper statistics.
+- **Duplicate (mirrored-deck) evaluation** — the right idea, but broken today (W4), to be carried forward with proper statistics.
 - **Registry concept**: cards with lineage, extended with an environment spec.
 - **Cloud launcher patterns**: preflight, fetch before teardown, hard timeouts, watchdog.
 - **The tkinter play app** and its bet translation.
